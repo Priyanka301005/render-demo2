@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>UPI QR Code Generator | PhonePe · Paytm · GPay</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+    /* Light blue background */
+    background: linear-gradient(145deg, #d9eafb 0%, #b8d4f0 100%);
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 32px;
+    padding: 24px 20px 32px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.5);
+    transition: all 0.2s ease;
+  }
+
+  /* Header section */
+  h1 {
+    text-align: center;
+    font-size: 1.85rem;
+    letter-spacing: -0.3px;
+    background: linear-gradient(135deg, #1e4a76 0%, #3b82f6 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #1e4a76;
+    font-weight: 600;
+    margin-bottom: 28px;
+    font-size: 0.95rem;
+    background: #e0f2fe;
+    display: inline-block;
+    width: auto;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 6px 18px;
+    border-radius: 60px;
+  }
+
+  /* Simple timer message */
+  .timer-message {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #64748b;
+    background: #f1f5f9;
+    display: inline-block;
+    width: auto;
+    margin: 16px auto 0 auto;
+    padding: 6px 16px;
+    border-radius: 30px;
+    font-weight: 500;
+  }
+
+  /* Loading spinner */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px;
+    grid-column: 1 / -1;
+  }
+  .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #e2e8f0;
+    border-top: 4px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* Input area */
+  .input-section {
+    background: #f0f9ff;
+    padding: 20px 18px;
+    border-radius: 28px;
+    margin-bottom: 20px;
+    border: 1px solid #bddff5;
+  }
+
+  .input-group {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+
+  input {
+    flex: 2;
+    min-width: 200px;
+    padding: 14px 18px;
+    border: 1.5px solid #bddff5;
+    border-radius: 60px;
+    font-size: 1rem;
+    font-weight: 500;
+    background: white;
+    color: #0c4a6e;
+    outline: none;
+  }
+
+  input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
+
+  button {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 60px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    background: linear-gradient(105deg, #2563eb 0%, #3b82f6 100%);
+    color: white;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.4);
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  /* QR cards grid */
+  .qrcodes-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    transition: all 0.2s;
+  }
+
+  .qr-card {
+    background: #ffffff;
+    padding: 20px 12px 20px 12px;
+    border-radius: 28px;
+    text-align: center;
+    box-shadow: 0 15px 35px -12px rgba(0, 0, 0, 0.1);
+    border: 1px solid #dbeafe;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .qr-card h3 {
+    font-size: 1.45rem;
+    margin-bottom: 16px;
+    font-weight: 700;
+    background: #eef2ff;
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 60px;
+    color: #1e40af;
+  }
+
+  .qr-image {
+    width: 200px;
+    height: 200px;
+    margin: 8px 0;
+    border-radius: 20px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+  }
+
+  .download-btn {
+    margin-top: 18px;
+    background: #10b981;
+    background-image: linear-gradient(115deg, #059669, #10b981);
+    padding: 10px 18px;
+    font-size: 0.85rem;
+    width: 80%;
+    max-width: 180px;
+    border-radius: 40px;
+  }
+
+  .upi-details {
+    margin-top: 18px;
+    padding: 8px 12px;
+    background: #ecfdf5;
+    border-radius: 32px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #065f46;
+    word-break: break-all;
+    width: 100%;
+    border: 1px solid #d1fae5;
+  }
+
+  #welcomeMsg {
+    text-align: center;
+    padding: 48px 20px;
+    color: #1e40af;
+    background: #eff6ff;
+    border-radius: 36px;
+    grid-column: 1 / -1;
+    border: 1px dashed #93c5fd;
+  }
+
+  #welcomeMsg h2 {
+    font-size: 1.6rem;
+    margin-bottom: 12px;
+    color: #1e3a8a;
+  }
+
+  .error-message {
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 12px 20px;
+    border-radius: 60px;
+    text-align: center;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  /* Responsive */
+  @media (max-width: 780px) {
+    body { padding: 12px; }
+    .container { padding: 18px 14px 28px; }
+    h1 { font-size: 1.55rem; }
+    .input-group { flex-direction: column; }
+    input, button { width: 100%; }
+    .qrcodes-container { grid-template-columns: 1fr; gap: 28px; }
+    .qr-image { width: 180px; height: 180px; }
+  }
+
+  @media (min-width: 640px) and (max-width: 900px) {
+    .qrcodes-container { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>
+    <span>📱</span> UPI QR Code Generator
+  </h1>
+  <p class="subtitle">
+    ✨ Instant QR for PhonePe · Paytm · Google Pay ✨
+  </p>
+
+  <div class="input-section">
+    <div class="input-group">
+      <input
+        type="text"
+        id="upiId"
+        placeholder="example@okhdfcbank  or  yourname@ybl"
+        autocomplete="off"
+      >
+      <button id="generateBtn">
+        ✨ Generate QR Codes
+      </button>
+    </div>
+  </div>
+
+  <div id="errorMsg" class="error-message"></div>
+
+  <!-- Simple timer message area -->
+
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Generating QR codes...</p>
+  </div>
+
+  <div id="qrcodesContainer" class="qrcodes-container">
+    <div id="welcomeMsg">
+      <h2>📲 Ready to accept payments</h2>
+      <p>Enter your UPI ID above and tap "Generate QR Codes"<br>Works with any UPI app: PhonePe, Paytm, Google Pay & more</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  let refreshTimer = null;
+
+  function clearTimer() {
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  function hideTimerMessage() {
+    const timerMsg = document.getElementById("timerMessage");
+    if (timerMsg) timerMsg.style.display = "none";
+  }
+
+  function startSimpleTimer() {
+    const timerMsg = document.getElementById("timerMessage");
+    if (timerMsg) timerMsg.style.display = "block";
+    
+    // Simple 30 second timer as requested
+    refreshTimer = setTimeout(() => {
+      location.reload();
+    }, 30000);
+  }
+
+  function downloadQR(imageBase64, appName, upiId) {
+    const link = document.createElement("a");
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    let upiSlug = upiId ? upiId.split('@')[0] : "qr";
+    upiSlug = upiSlug.replace(/[^a-z0-9]/gi, '_').substring(0, 12);
+    link.download = `UPI_${appName}_${upiSlug}_${timestamp}.png`;
+    link.href = `data:image/png;base64,${imageBase64}`;
+    link.click();
+  }
+
+  async function generateQR() {
+    const upiInput = document.getElementById("upiId");
+    const upiId = upiInput.value.trim();
+    const errorDiv = document.getElementById("errorMsg");
+    const generateBtn = document.getElementById("generateBtn");
+    const loadingDiv = document.getElementById("loading");
+    const container = document.getElementById("qrcodesContainer");
+    
+    // Clear previous error and timer
+    errorDiv.style.display = "none";
+    errorDiv.innerHTML = "";
+    clearTimer();
+    hideTimerMessage();
+    
+    if (!upiId) {
+      errorDiv.innerHTML = "⚠️ Please enter a UPI ID (e.g., name@bankname)";
+      errorDiv.style.display = "block";
+      upiInput.focus();
+      return;
+    }
+    
+    if (!upiId.includes("@")) {
+      errorDiv.innerHTML = "❌ Please enter a valid UPI ID containing '@' (e.g., username@okhdfcbank)";
+      errorDiv.style.display = "block";
+      upiInput.focus();
+      return;
+    }
+    
+    // Show loading
+    loadingDiv.style.display = "block";
+    container.innerHTML = "";
+    generateBtn.disabled = true;
+    generateBtn.style.opacity = "0.6";
+    
+    try {
+      const response = await fetch('/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ upi_id: upiId })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "Failed to generate QR codes");
+      }
+      
+      // Clear container and display QR codes
+      container.innerHTML = "";
+      
+      // PhonePe Card
+      createQRCard(container, "phonepe", "📱 PhonePe", data.qr_codes.phonepe, data.upi_id);
+      // Paytm Card
+      createQRCard(container, "paytm", "💳 Paytm", data.qr_codes.paytm, data.upi_id);
+      // Google Pay Card
+      createQRCard(container, "googlepay", "🔵 Google Pay", data.qr_codes.googlepay, data.upi_id);
+      
+      // Start simple 30-second timer for auto-refresh
+      startSimpleTimer();
+      
+    } catch (error) {
+      errorDiv.innerHTML = `❌ ${error.message}`;
+      errorDiv.style.display = "block";
+      container.innerHTML = `
+        <div id="welcomeMsg">
+          <h2>⚠️ Generation Failed</h2>
+          <p>Please check your connection and try again.</p>
+        </div>
+      `;
+    } finally {
+      loadingDiv.style.display = "none";
+      generateBtn.disabled = false;
+      generateBtn.style.opacity = "1";
+    }
+  }
+  
+  function createQRCard(container, id, title, imageBase64, upiId) {
+    const card = document.createElement("div");
+    card.className = "qr-card";
+    card.innerHTML = `
+      <h3>${title}</h3>
+      <img class="qr-image" src="data:image/png;base64,${imageBase64}" alt="${title} QR Code">
+      <button class="download-btn" data-app="${id}">📸 Download QR</button>
+      <div class="upi-details">
+        🔗 UPI ID : <span>${escapeHtml(upiId)}</span>
+      </div>
+    `;
+    
+    const downloadBtn = card.querySelector(".download-btn");
+    downloadBtn.addEventListener("click", () => {
+      downloadQR(imageBase64, id, upiId);
+    });
+    
+    container.appendChild(card);
+  }
+  
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+  
+  // Event listeners
+  document.getElementById("generateBtn").addEventListener("click", generateQR);
+  document.getElementById("upiId").addEventListener("keypress", function(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      generateQR();
+    }
+  });
+</script>
+</body>
+</html>
