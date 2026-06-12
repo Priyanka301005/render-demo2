@@ -269,12 +269,11 @@
 
   <div class="input-section">
     <div class="input-group">
-      <input
-        type="text"
-        id="upiId"
-        placeholder="example@okhdfcbank  or  yourname@ybl"
-        autocomplete="off"
-      >
+        <input
+    type="text"
+    id="upiId"
+    placeholder="Enter UPI ID"
+    autocomplete="off">
       <button id="generateBtn">
         ✨ Generate QR Codes
       </button>
@@ -299,157 +298,327 @@
   </div>
 </div>
 
+
 <script>
-  let refreshTimer = null;
 
-  function clearTimer() {
+let refreshTimer = null;
+
+function clearTimer() {
     if (refreshTimer) {
-      clearTimeout(refreshTimer);
-      refreshTimer = null;
+        clearTimeout(refreshTimer);
+        refreshTimer = null;
     }
-  }
+}
 
-  function hideTimerMessage() {
+function hideTimerMessage() {
     const timerMsg = document.getElementById("timerMessage");
-    if (timerMsg) timerMsg.style.display = "none";
-  }
 
-  function startSimpleTimer() {
-    const timerMsg = document.getElementById("timerMessage");
-    if (timerMsg) timerMsg.style.display = "block";
-    
-    // Simple 30 second timer as requested
+    if (timerMsg) {
+        timerMsg.style.display = "none";
+    }
+}
+
+function startSimpleTimer() {
+
+    const timerMsg =
+        document.getElementById("timerMessage");
+
+    if (timerMsg) {
+        timerMsg.style.display = "block";
+    }
+
     refreshTimer = setTimeout(() => {
-      location.reload();
+        location.reload();
     }, 30000);
-  }
+}
 
-  function downloadQR(imageBase64, appName, upiId) {
-    const link = document.createElement("a");
-    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-    let upiSlug = upiId ? upiId.split('@')[0] : "qr";
-    upiSlug = upiSlug.replace(/[^a-z0-9]/gi, '_').substring(0, 12);
-    link.download = `UPI_${appName}_${upiSlug}_${timestamp}.png`;
-    link.href = `data:image/png;base64,${imageBase64}`;
+function showError(message) {
+
+    const errorDiv =
+        document.getElementById("errorMsg");
+
+    errorDiv.innerHTML = message;
+    errorDiv.style.display = "block";
+
+    setTimeout(() => {
+
+        errorDiv.style.display = "none";
+
+        location.reload();
+
+    }, 20000);
+}
+
+function downloadQR(
+    imageBase64,
+    appName,
+    upiId
+) {
+
+    const link =
+        document.createElement("a");
+
+    const timestamp =
+        new Date()
+        .toISOString()
+        .slice(0, 19)
+        .replace(/:/g, "-");
+
+    let upiSlug =
+        upiId
+        ? upiId.split("@")[0]
+        : "qr";
+
+    upiSlug = upiSlug
+        .replace(/[^a-z0-9]/gi, "_")
+        .substring(0, 12);
+
+    link.download =
+        `UPI_${appName}_${upiSlug}_${timestamp}.png`;
+
+    link.href =
+        `data:image/png;base64,${imageBase64}`;
+
     link.click();
-  }
+}
 
-  async function generateQR() {
-    const upiInput = document.getElementById("upiId");
-    const upiId = upiInput.value.trim();
-    const errorDiv = document.getElementById("errorMsg");
-    const generateBtn = document.getElementById("generateBtn");
-    const loadingDiv = document.getElementById("loading");
-    const container = document.getElementById("qrcodesContainer");
-    
-    // Clear previous error and timer
-    errorDiv.style.display = "none";
-    errorDiv.innerHTML = "";
+async function generateQR() {
+
+    const upiInput =
+        document.getElementById("upiId");
+
+    const upiId =
+        upiInput.value.trim().toLowerCase();
+
+    const generateBtn =
+        document.getElementById("generateBtn");
+
+    const loadingDiv =
+        document.getElementById("loading");
+
+    const container =
+        document.getElementById("qrcodesContainer");
+
     clearTimer();
     hideTimerMessage();
-    
+
+    const upiPattern =
+        /^[a-zA-Z0-9._-]{3,}@(ybl|ibl|axl|paytm|oksbi|okhdfcbank|okicici|okaxis|upi)$/i;
+
     if (!upiId) {
-      errorDiv.innerHTML = "⚠️ Please enter a UPI ID (e.g., name@bankname)";
-      errorDiv.style.display = "block";
-      upiInput.focus();
-      return;
+
+        showError(
+            "⚠️ Please enter a UPI ID"
+        );
+
+        upiInput.focus();
+
+        return;
     }
-    
-    if (!upiId.includes("@")) {
-      errorDiv.innerHTML = "❌ Please enter a valid UPI ID containing '@' (e.g., username@okhdfcbank)";
-      errorDiv.style.display = "block";
-      upiInput.focus();
-      return;
+
+    if (!upiPattern.test(upiId)) {
+
+        showError(
+            "❌ Invalid UPI ID<br>Please enter a valid UPI ID"
+        );
+
+        upiInput.focus();
+
+        return;
     }
-    
-    // Show loading
+
     loadingDiv.style.display = "block";
+
     container.innerHTML = "";
+
     generateBtn.disabled = true;
+
     generateBtn.style.opacity = "0.6";
-    
+
     try {
-      const response = await fetch('/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ upi_id: upiId })
-      });
-      
-      const data = await response.json();
-      
-      if (!response.ok || data.error) {
-        throw new Error(data.error || "Failed to generate QR codes");
-      }
-      
-      // Clear container and display QR codes
-      container.innerHTML = "";
-      
-      // PhonePe Card
-      createQRCard(container, "phonepe", "📱 PhonePe", data.qr_codes.phonepe, data.upi_id);
-      // Paytm Card
-      createQRCard(container, "paytm", "💳 Paytm", data.qr_codes.paytm, data.upi_id);
-      // Google Pay Card
-      createQRCard(container, "googlepay", "🔵 Google Pay", data.qr_codes.googlepay, data.upi_id);
-      
-      // Start simple 30-second timer for auto-refresh
-      startSimpleTimer();
-      
-    } catch (error) {
-      errorDiv.innerHTML = `❌ ${error.message}`;
-      errorDiv.style.display = "block";
-      container.innerHTML = `
-        <div id="welcomeMsg">
-          <h2>⚠️ Generation Failed</h2>
-          <p>Please check your connection and try again.</p>
-        </div>
-      `;
-    } finally {
-      loadingDiv.style.display = "none";
-      generateBtn.disabled = false;
-      generateBtn.style.opacity = "1";
+
+        const response =
+            await fetch(
+                "/generate",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+                    body: JSON.stringify({
+                        upi_id: upiId
+                    })
+                }
+            );
+
+        const data =
+            await response.json();
+
+        if (!response.ok || data.error) {
+
+            throw new Error(
+                data.error ||
+                "Failed to generate QR codes"
+            );
+        }
+
+        container.innerHTML = "";
+
+        createQRCard(
+            container,
+            "phonepe",
+            "📱 PhonePe",
+            data.qr_codes.phonepe,
+            data.upi_id
+        );
+
+        createQRCard(
+            container,
+            "paytm",
+            "💳 Paytm",
+            data.qr_codes.paytm,
+            data.upi_id
+        );
+
+        createQRCard(
+            container,
+            "googlepay",
+            "🔵 Google Pay",
+            data.qr_codes.googlepay,
+            data.upi_id
+        );
+
+        startSimpleTimer();
+
     }
-  }
-  
-  function createQRCard(container, id, title, imageBase64, upiId) {
-    const card = document.createElement("div");
+    catch (error) {
+
+        showError(
+            `❌ ${error.message}`
+        );
+
+        container.innerHTML = `
+            <div id="welcomeMsg">
+                <h2>⚠️ Generation Failed</h2>
+                <p>
+                    Please check your connection
+                    and try again.
+                </p>
+            </div>
+        `;
+    }
+    finally {
+
+        loadingDiv.style.display = "none";
+
+        generateBtn.disabled = false;
+
+        generateBtn.style.opacity = "1";
+    }
+}
+
+function createQRCard(
+    container,
+    id,
+    title,
+    imageBase64,
+    upiId
+) {
+
+    const card =
+        document.createElement("div");
+
     card.className = "qr-card";
+
     card.innerHTML = `
-      <h3>${title}</h3>
-      <img class="qr-image" src="data:image/png;base64,${imageBase64}" alt="${title} QR Code">
-      <button class="download-btn" data-app="${id}">📸 Download QR</button>
-      <div class="upi-details">
-        🔗 UPI ID : <span>${escapeHtml(upiId)}</span>
-      </div>
+        <h3>${title}</h3>
+
+        <img
+            class="qr-image"
+            src="data:image/png;base64,${imageBase64}"
+            alt="${title} QR Code"
+        >
+
+        <button
+            class="download-btn"
+        >
+            📸 Download QR
+        </button>
+
+        <div class="upi-details">
+            🔗 UPI ID :
+            <span>${escapeHtml(upiId)}</span>
+        </div>
     `;
-    
-    const downloadBtn = card.querySelector(".download-btn");
-    downloadBtn.addEventListener("click", () => {
-      downloadQR(imageBase64, id, upiId);
-    });
-    
+
+    card
+    .querySelector(".download-btn")
+    .addEventListener(
+        "click",
+        () => {
+            downloadQR(
+                imageBase64,
+                id,
+                upiId
+            );
+        }
+    );
+
     container.appendChild(card);
-  }
-  
-  function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/[&<>]/g, function(m) {
-      if (m === '&') return '&amp;';
-      if (m === '<') return '&lt;';
-      if (m === '>') return '&gt;';
-      return m;
-    });
-  }
-  
-  // Event listeners
-  document.getElementById("generateBtn").addEventListener("click", generateQR);
-  document.getElementById("upiId").addEventListener("keypress", function(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      generateQR();
+}
+
+function escapeHtml(str) {
+
+    if (!str) {
+        return "";
     }
-  });
+
+    return str.replace(
+        /[&<>]/g,
+        function(m) {
+
+            if (m === "&") {
+                return "&amp;";
+            }
+
+            if (m === "<") {
+                return "&lt;";
+            }
+
+            if (m === ">") {
+                return "&gt;";
+            }
+
+            return m;
+        }
+    );
+}
+
+document
+.getElementById("generateBtn")
+.addEventListener(
+    "click",
+    generateQR
+);
+
+document
+.getElementById("upiId")
+.addEventListener(
+    "keypress",
+    function(event) {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            generateQR();
+        }
+    }
+);
+
 </script>
+
+
 </body>
 </html>
